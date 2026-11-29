@@ -84,7 +84,7 @@
               <sc-for list="{{ layers }}" as="L" hint-placeholder-count="3">
                 <div style="{{ L.style }}">
                   <sc-for list="{{ L.cubelets }}" as="c" hint-placeholder-count="9">
-                    <div onClick="{{ c.click }}" style="{{ c.style }}">
+                    <div data-cube-hit="1" onClick="{{ c.click }}" onMouseEnter="{{ c.enter }}" onMouseLeave="{{ c.leave }}" onKeyDown="{{ c.key }}" onFocus="{{ c.focus }}" onBlur="{{ c.blur }}" tabIndex="{{ c.tab }}" role="{{ c.role }}" aria-label="{{ c.aria }}" style="{{ c.style }}">
                       <div style="position:absolute;inset:0;border:1px solid {{ c.line }};background:{{ c.fill }};transform:translateZ(56px);transition:border-color 0.5s ease, background 0.5s ease;"></div>
                       <div style="position:absolute;inset:0;border:1px solid {{ c.line }};background:{{ c.fill }};transform:rotateY(180deg) translateZ(56px);transition:border-color 0.5s ease, background 0.5s ease;"></div>
                       <div style="position:absolute;inset:0;border:1px solid {{ c.line }};background:{{ c.fill }};transform:rotateY(90deg) translateZ(56px);transition:border-color 0.5s ease, background 0.5s ease;"></div>
@@ -94,6 +94,9 @@
                       <sc-if value="{{ c.hasGlyph }}" hint-placeholder-val="{{ false }}">
                         <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:26px;color:{{ c.glyphColor }};transform:{{ c.glyphTransform }};pointer-events:none;">{{ c.glyph }}</div>
                       </sc-if>
+                      <sc-if value="{{ c.hasGear }}" hint-placeholder-val="{{ false }}">
+                        <div style="position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;background:{{ c.glyphColor }};-webkit-mask:url('gear.svg') center / contain no-repeat;mask:url('gear.svg') center / contain no-repeat;transform:{{ c.glyphTransform }};pointer-events:none;"></div>
+                      </sc-if>
                     </div>
                   </sc-for>
                 </div>
@@ -102,10 +105,14 @@
           </div>
         </div>
 
-        <div style="{{ leadersStyle }}">
-          <div style="position:absolute;left:250px;width:120px;top:6px;text-align:center;">
+        <div aria-hidden="true" style="{{ leadersStyle }}">
+          <div style="position:absolute;left:514px;top:62px;width:170px;text-align:left;">
             <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#2A7B9B;white-space:nowrap;">&#8593; &#183; UPLOAD</div>
             <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">tap &#183; or drop a file</div>
+          </div>
+          <div style="position:absolute;left:514px;top:212px;width:170px;text-align:left;">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FFC300;white-space:nowrap;"><span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;background:#FFC300;-webkit-mask:url('gear.svg') center / contain no-repeat;mask:url('gear.svg') center / contain no-repeat;"></span> &#183; SETTINGS</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">model &#183; task &#183; language</div>
           </div>
           <div style="position:absolute;left:-124px;top:74px;width:150px;text-align:left;">
             <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FF5733;white-space:nowrap;">i &#183; ABOUT</div>
@@ -291,13 +298,12 @@ class Component extends DCLogic {
     this.GLYPHS = '\u25c7\u25c6\u25b3\u25bd\u25c1\u25b7\u25cb\u25d0\u25d1\u2299\u2298\u2295\u2234\u2235\u2261\u2260\u2207\u22c8\u2316\u2317';
     this.LAYER_HUES = { '-1': '#00BAAD', '0': '#FFC300', '1': '#56C785' };
     this.INFO = {
-      2: { kind: 'about', glyph: 'i', color: '#FF5733' },
-      8: { kind: 'upload', glyph: '\u2191', color: '#2A7B9B' },
-      20: { kind: 'formats', glyph: '?', color: '#ADD45D' },
-      6: { kind: 'dialTop', glyph: '\u21bb', color: '#00BAAD' },
-      15: { kind: 'dialMid', glyph: '\u21bb', color: '#FFC300' },
-      24: { kind: 'dialBot', glyph: '\u21bb', color: '#56C785' }
+      2: { kind: 'about', glyph: 'i', color: '#FF5733', aria: 'About this tool' },
+      6: { kind: 'upload', glyph: '\u2191', color: '#2A7B9B', aria: 'Upload an audio or video file' },
+      15: { kind: 'settings', glyph: '', color: '#FFC300', aria: 'Settings' },
+      20: { kind: 'formats', glyph: '?', color: '#ADD45D', aria: 'Accepted file types' }
     };
+    this.IDLE_Y = -34;
     const pos = [];
     let id = 0;
     for (const y of [-1, 0, 1]) for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) pos.push({ id: id++, x, y, z });
@@ -313,7 +319,8 @@ class Component extends DCLogic {
       lines: [], live: null, reveal: 0,
       status: '', loadP: 0, elapsed: 0,
       result: null, copied: false,
-      vw: 1280, reduced: false
+      vw: 1280, reduced: false,
+      hoverId: null, focusId: null
     };
   }
 
@@ -341,6 +348,11 @@ class Component extends DCLogic {
     clearTimeout(this._pressT);
     this.setState({ pressedId: id });
     this._pressT = setTimeout(() => this.setState({ pressedId: null }), 260);
+  }
+
+  _hover(id, on) {
+    if (on) { if (this.state.hoverId !== id) this.setState({ hoverId: id }); }
+    else if (this.state.hoverId === id) this.setState({ hoverId: null });
   }
 
   _cubeletClick(p) {
