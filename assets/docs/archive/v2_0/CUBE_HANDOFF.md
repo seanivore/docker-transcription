@@ -1,3 +1,5 @@
+> **Historical.** The Claude Design handoff for the Cube, from 2026-07-15. Its "still open" items are done, and its repackage loop is retired as of 2026-11-25: `ui/` is edited in code. Current docs: `ui/README.md`.
+
 # HANDOFF — The Cube (transcription UI → real engine)
 
 > **STATUS: engine is WIRED and verified.** The simulated stub is gone —

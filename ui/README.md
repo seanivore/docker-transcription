@@ -1,63 +1,68 @@
-# The Cube — private, in-browser transcription
+# Private Transcription
 
-A single-page transcription tool built as a portfolio object for **cube.august.style**. You drop an audio or video file onto a wireframe 3×3×3 cube; the cube's layers are the controls; the wait animation IS the progress meter; the transcript lifts off at the end. Whisper runs in the visitor's browser (WASM) — nothing is ever uploaded.
+Private transcription in the browser: drop an audio or video file, get a transcript or subtitles back. Whisper runs on your device; the file is never uploaded.
 
-**Status: LIVE ENGINE — wired and verified.** `engine.js` runs real in-browser Whisper (transformers.js v3, WebGPU with a CPU/WASM fallback) via `worker.js`; audio is decoded on-device (Web Audio, with an ffmpeg.wasm fallback for exotic containers). Nothing is uploaded. See `HANDOFF.md` for the seam, the code-vs-design ownership rules, and the remaining polish (self-hosting the fonts + wiring the `<head>` meta).
+![The Cube](og.png)
 
----
+## Try It
 
-## The concept
+`https://product.august.style/private-transcription/prototype`
 
-A blueprint-style drafting drawing come alive: charcoal `#212123`, off-white line work, IBM Plex Mono annotations, faint grid — the same visual system as the `workflow.august.style` beat mockups. The cube is the entire interface:
+## How It Works
 
-1. **Drop / Upload (idle)** — the page is one annotated diagram. Colored blocks are the buttons (the rule everywhere: **colored = tappable**):
-   - `↑ · UPLOAD` (blue, front-center) — tap to open the file picker, or drop a file anywhere on the page
-   - `i · ABOUT` (vermilion, top-left) — privacy/about card
-   - `? · FORMATS` (chartreuse, bottom-left) — accepted-format card
-   - `↻` markers (teal/amber/green, right column) — preview where the three dials live
-   - Plain blocks fade with depth (front row crisp, core/back columns faint) so the shape reads without competing with the buttons.
-2. **Options** — one weighted quarter-turn. 
-   - Each horizontal layer is a dial: 
-     - top = accuracy (`tiny → large-v3`)
-     - middle = task (transcribe / subtitles / translate)
-     - bottom = language (auto default)
-   - Tap a layer to turn it 90° and advance the value, or use the ‹ › leader chips that pull out from the right-edge blocks (≥880px; narrow screens get a stacked panel). 
-   - Below the cube: the file chip, output checkboxes (`.md` `.srt` `.txt` `.json`), and the run button.
-3. **Processing** — the centerpiece. 
-   - The 27 blocks scatter while a dashed blue ghost outline holds the shape; blocks click home bottom-up (layer-hue flash) as passages resolve, quickening near the end. 
-   - There is no progress bar: the cube reassembling is the progress. Live transcript lines decode from glyphs (◇⊕∴…) into words beneath.
-4. **Result** — final quarter-turn (one full revolution per file). 
-   - Meta line (language · duration · model · segments), scrollable timestamped transcript, copy + per-format download chips, `new file` reset. 
-   - Reset unwinds any layer turns so the colored blocks return to their seats.
+The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blocks are not.
 
-Extras: full drag-and-drop with hover response, tap-nudge physics on every interactive block, a shuffle-and-reseat transition between phases, `prefers-reduced-motion` support (no scatter, no sway), 44px touch targets.
+  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. Settings (amber, gear) opens the accuracy, task, and language dials.
+  - **Processing**: a file starts at once with the current settings. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
+  - **Result**: the timestamped transcript, Copy, and downloads for `.txt`, `.md`, `.srt`, and `.json`. The `.txt` saves by itself.
+
+## Under the Hood
+
+  - transformers.js 3.7.1 in a Web Worker, WebGPU with a WASM fallback (`worker.js`).
+  - Models: Tiny (default, ~40 MB), Base (~80 MB), Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB) (`engine.js` `MODELS`).
+  - Audio is decoded on-device with Web Audio, with an ffmpeg.wasm fallback for formats the browser can't decode (`engine.js`).
+  - Auto-detect reads the first 30 seconds and picks the most likely language (`worker.js`).
+  - Outputs are built by `formats.js`, a port of `../app/formats.py`. The `.md`, `.srt`, and `.txt` match the Docker tool; the `.json` omits three per-segment stats (`engine.js` `buildResult` comment).
+  - 28 accepted extensions, the same list as the Docker tool (`index.html` `EXTS`, `app/transcribe.py` `AUDIO_EXTS`).
+  - No build step, no backend, no analytics.
 
 ## Files
 
-| File                     | Role                                                                                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`             | The whole UI (a self-contained Design Component page).                                                                                              |
-| `support.js`             | Component runtime — required by `index.html`, do not edit.                                                                                          |
-| `engine.js`              | **THE SEAM (real).** Decodes audio on-device + drives the Whisper worker; returns whisper-shaped output. Code-owned — don't overwrite on repackage. |
-| `worker.js`              | Whisper in a Web Worker (transformers.js v3, WebGPU → WASM fallback). Code-owned.                                                                   |
-| `vendor/ffmpeg/`         | Tiny same-origin ffmpeg ESM glue for exotic-container decode (`.caf`, `.amr`…). The ~30 MB wasm core loads from CDN, not here.                      |
-| `formats.js`             | JS port of the Python `formats.py` — byte-parity `.md`/`.srt`/`.txt`/`.json` builders + filename stamp.                                             |
-| `favicon.svg` / `og.png` | Brand assets in the cube’s language — wire the head tags at integration.                                                                            |
-| `vercel.json`            | `cleanUrls`/`trailingSlash` per the standalone/prototype deploy pattern. Static only, no build step.                                                |
-| `HANDOFF.md`             | Integration notes for Claude Code: engine contract, gaps, decisions.                                                                                |
+  - `index.html`: the whole UI, a template plus a component class.
+  - `support.js`: the generated component runtime. Don't edit it.
+  - `engine.js`: decodes audio and drives the Whisper worker; returns a whisper-shaped result.
+  - `worker.js`: Whisper in a Web Worker, with progress reporting and language detection.
+  - `formats.js`: the `.md`, `.srt`, `.txt`, and `.json` builders.
+  - `vendor/ffmpeg/`: the small same-origin ffmpeg glue. The ~30 MB core loads from the CDN.
+  - `fonts/`: self-hosted IBM Plex Mono, weights 400 and 500.
+  - `gear.svg`: the Settings icon, used as a CSS mask.
+  - `favicon.svg` and `og.png`: the tab icon and the social preview.
+  - `vercel.json`: serves the page at `/private-transcription/prototype`.
 
-## Design tokens (quick reference)
+## Design
 
-   - Ground `#212123` · ink `#F6F6F6` (alpha steps .88/.72/.38/.28) · hairline `rgba(246,246,246,.13)`
-   - Blue `#2A7B9B` = structure (ghost, dimension line, timestamps, run button); red `#C70039` = the one moving mark (processing status ticks)
-   - Layer hues: accuracy teal `#00BAAD` · task amber `#FFC300` · language green `#56C785`
-   - Block buttons: upload blue (edges `#0F4A6B`) · about vermilion `#FF5733` · formats chartreuse `#ADD45D`
-   - Type: system-ui for prose, IBM Plex Mono for annotations/data (Google Fonts CDN for now — **self-host before ship**, see HANDOFF)
+  - Ground `#29292C`, ink `#F6F6F6`, hairlines `rgba(246,246,246,.13)`.
+  - Blue `#2A7B9B` marks structure: the ghost outline, the dimension line, timestamps. Red `#C70039` is the one moving mark, the processing status ticks.
+  - Block colors: upload blue (edges `#0F4A6B`), about vermilion `#FF5733`, settings amber `#FFC300`, formats chartreuse `#ADD45D`.
+  - Dial hues: accuracy teal `#00BAAD`, task amber `#FFC300`, language green `#56C785`.
+  - Type: the system font for prose, IBM Plex Mono for annotations, self-hosted in `fonts/`.
+  - `prefers-reduced-motion` turns off the scatter, sway, shuffles, hover nudge, and shimmer.
 
-## Editing / repackaging
+## Run Locally
 
-The living copy is edited in the Claude design project (`The Cube.dc.html` at the project root — this folder's `index.html` is a byte-identical copy). After any edit session, repackaging = re-copying four files into this folder: `The Cube.dc.html → index.html`, plus `support.js`, `engine.js`, `formats.js`. Just ask Claude to "repackage the cube directory." Tweakable props (host Tweaks panel): `ambientMotion` (idle sway on/off), `demoSeconds` (simulated engine pacing — dead code once the real engine lands).
+The page sets `<base href="/private-transcription/prototype/">`, so serve it at that path:
+
+```bash
+mkdir -p /tmp/cube-serve/private-transcription
+ln -sfn "$PWD/ui" /tmp/cube-serve/private-transcription/prototype
+cd /tmp/cube-serve && python3 -m http.server 8000
+# open http://localhost:8000/private-transcription/prototype/
+```
 
 ## Deploy
 
-Drop this folder at `assets/prototypes/cube-transcription/` and follow the standalone pattern: own Vercel project rooted here, `dev` as production branch, domain **cube.august.style** (account-side, Cloudflare DNS). Static only — the in-browser engine is the whole point. Suggested tab title (set in `<head>` at integration): "The Cube — free private transcription, in your browser" · canonical `https://cube.august.style`.
+The Vercel project `private-transcription`, Root Directory `ui`, production branch `dev`, protection off. `vercel.json` redirects `/` to the page and serves it at `/private-transcription/prototype`.
+
+## History
+
+Designed in Claude Design in July 2026 and hand-wired to real Whisper in Claude Code. `index.html` began as a Claude Design export. As of 2026-11-25 it is edited in code, and the repackage loop is retired. The original handoff is archived at `../assets/docs/archive/v2_0/CUBE_HANDOFF.md`.
