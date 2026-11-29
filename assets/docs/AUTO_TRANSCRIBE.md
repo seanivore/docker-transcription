@@ -76,7 +76,8 @@ Private, self-hosted transcription for turning spoken thought into agent-ready c
 
 ### 2026-11 — browser version
 - The Cube moved from `design-360` into `ui/`.
-- v3 UX pass: a file starts at once, a Settings block holds the dials, and `.txt` downloads by itself.
+- v3 UX pass: a file starts at once, and a Settings block holds the dials and the KEEP format toggles. The chosen formats (`.txt` by default) download by themselves when a run finishes.
+- The task dial is Transcribe and Translate; `.srt` is a format choice, not a task.
 - Real progress during inference, reported per 30-second window.
 - Language detection from the first 30 seconds under Auto-detect.
 - Deployed as the Vercel project `private-transcription`.

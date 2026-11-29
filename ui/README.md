@@ -12,9 +12,9 @@ Private transcription in the browser: drop an audio or video file, get a transcr
 
 The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blocks are not.
 
-  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. Settings (amber, gear) opens the accuracy, task, and language dials.
+  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. Settings (amber, gear) opens the accuracy, task, and language dials, and the KEEP toggles for which formats save when a run finishes.
   - **Processing**: a file starts at once with the current settings. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
-  - **Result**: the timestamped transcript, Copy, and downloads for `.txt`, `.md`, `.srt`, and `.json`. The `.txt` saves by itself.
+  - **Result**: the timestamped transcript, Copy, and download buttons for `.txt`, `.md`, `.srt`, and `.json`. The formats switched on under KEEP save by themselves when the run finishes; only `.txt` is on by default.
 
 ## Under the Hood
 
