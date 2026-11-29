@@ -707,13 +707,17 @@ class Component extends DCLogic {
         rest += S.live[i] === ' ' ? ' ' : this.GLYPHS[Math.floor(Math.random() * this.GLYPHS.length)];
       }
       liveLine = shown + rest;
+    } else if (processing) {
+      let g = '';
+      for (let i = 0; i < 28; i++) g += (i % 6 === 5) ? ' ' : this.GLYPHS[Math.floor(Math.random() * this.GLYPHS.length)];
+      liveLine = g;
     }
 
     const r = S.result;
     const metaLine = r && F
-      ? 'LANGUAGE ' + String(r.language).toUpperCase() + ' \u00b7 DURATION ' + F.hms(r.duration) +
-        ' \u00b7 MODEL ' + this.MODELS[S.mi].name.toUpperCase() + ' \u00b7 SEGMENTS ' + r.segments.length +
-        (window.CubeEngine && window.CubeEngine.demo ? ' \u00b7 DEMO ENGINE' : '')
+      ? 'LANGUAGE ' + String(r.language).toUpperCase() + (this.LANGS[S.li].id === 'auto' ? ' (DETECTED)' : '') +
+        ' · DURATION ' + F.hms(r.duration) +
+        ' · MODEL ' + this.MODELS[S.mi].name.toUpperCase() + ' · SEGMENTS ' + r.segments.length
       : '';
 
     const mainStyle = {
@@ -759,7 +763,7 @@ class Component extends DCLogic {
       stageBoxStyle, tiltStyle, cubeStyle, ghostLine, layers, leadersStyle,
       dials,
       statusTop: (S.status || '').toUpperCase(),
-      statusSub: Math.round(S.progress * 100) + '% \u00b7 ' + this._fmtClock(S.elapsed) + ' \u00b7 ' + this.MODELS[S.mi].name.toLowerCase() + ' model',
+      statusSub: (S.progress > 0 ? Math.round(S.progress * 100) + '% · ' : '') + this.MODELS[S.mi].name.toLowerCase() + ' model',
       recentLines: S.lines.slice(-2).map((t, i) => ({ key: 'ln' + i, text: t })),
       liveLine,
       metaLine,
@@ -770,9 +774,7 @@ class Component extends DCLogic {
       })),
       copyLabel: S.copied ? 'copied \u2713' : 'copy text',
       copy: () => this.copy(),
-      dlChips: this.OUTS.filter(o => S.outs[o.k]).map(o => ({
-        key: o.k, label: '\u2193 .' + o.k, click: () => this._dl(o.k)
-      })),
+      dlChips: this.DL.map(k => ({ key: k, label: '↓ .' + k, click: () => this._dl(k) })),
       chipSolidStyle, chipGhostStyle,
       reset: () => this.reset(),
       extCount: this.EXTS.length,
