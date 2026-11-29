@@ -47,9 +47,9 @@
   <div style="position:relative;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 28px 0 28px;">
     <div style="display:flex;align-items:baseline;gap:11px;">
       <div style="width:7px;height:7px;background:#2A7B9B;transform:rotate(45deg) translateY(-1px);flex:none;"></div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.3em;color:rgba(246,246,246,0.88);">THE CUBE</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.3em;color:rgba(246,246,246,0.88);">TRANSCRIPTION CUBE</div>
     </div>
-    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;color:rgba(246,246,246,0.3);">v0.1.0 &#183; runs on-device</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;color:rgba(246,246,246,0.3);">v0.1.0</div>
   </div>
 
   <div style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 20px 36px 20px;">
@@ -113,7 +113,7 @@
           </div>
           <div style="position:absolute;left:-124px;top:374px;width:150px;text-align:left;">
             <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#ADD45D;white-space:nowrap;">? &#183; FORMATS</div>
-            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">what it hears</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">accepted file types</div>
           </div>
         </div>
       </div>
@@ -171,7 +171,7 @@
     <sc-if value="{{ infoFormats }}" hint-placeholder-val="{{ false }}">
       <div style="width:min(560px,92vw);border:1px solid rgba(173,212,93,0.4);border-radius:3px;background:rgba(0,0,0,0.18);padding:18px 22px;display:flex;flex-direction:column;gap:10px;" data-screen-label="Formats info">
         <div style="display:flex;align-items:baseline;gap:12px;">
-          <div style="flex:1;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.22em;color:#ADD45D;">? &#183; WHAT IT HEARS</div>
+          <div style="flex:1;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.22em;color:#ADD45D;">? &#183; ACCEPTED FILE TYPES</div>
           <button onClick="{{ closeInfo }}" style="width:32px;height:32px;flex:none;background:transparent;border:1px solid rgba(246,246,246,0.14);border-radius:2px;color:rgba(246,246,246,0.5);font-size:14px;line-height:1;cursor:pointer;font-family:inherit;">&#215;</button>
         </div>
         <div style="font-size:14px;line-height:1.5;color:rgba(246,246,246,0.72);">Anything ffmpeg can read &#8212; audio or video:</div>
@@ -199,7 +199,7 @@
         <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
           <div style="width:1px;height:10px;background:#2A7B9B;opacity:0.7;"></div>
           <div style="width:82px;height:1px;background:#2A7B9B;opacity:0.7;"></div>
-          <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.18em;color:#2A7B9B;white-space:nowrap;">&#216; 27 PARTS &#183; NO SERVER</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.18em;color:#2A7B9B;white-space:nowrap;">{{ extCount }} FORMATS &#183; NOTHING UPLOADED</div>
           <div style="width:82px;height:1px;background:#2A7B9B;opacity:0.7;"></div>
           <div style="width:1px;height:10px;background:#2A7B9B;opacity:0.7;"></div>
         </div>
@@ -307,7 +307,7 @@ class Component extends DCLogic {
     this.state = {
       phase: 'idle', dragging: false, err: '', infoOpen: null, pressedId: null,
       file: null, baseY: -34,
-      mi: 2, ti: 0, li: 0, angles: [0, 0, 0],
+      mi: 0, ti: 0, li: 0, angles: [0, 0, 0],
       outs: { md: true, srt: true, txt: false, json: false },
       progress: 0, locked: 0, scatter: null, flashIds: [],
       lines: [], live: null, reveal: 0,
@@ -782,7 +782,8 @@ class Component extends DCLogic {
         key: o.k, label: '\u2193 .' + o.k, click: () => this._dl(o.k)
       })),
       chipSolidStyle, chipGhostStyle,
-      reset: () => this.reset()
+      reset: () => this.reset(),
+      extCount: this.EXTS.length,
     };
   }
 }
