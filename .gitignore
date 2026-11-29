@@ -35,6 +35,7 @@ ehthumbs.db
 Thumbs.db
 
 # IDE/Editor files
+.vscode/backup-settings.json
 *.swp
 *.swo
 
