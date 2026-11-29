@@ -1,4 +1,11 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/", "destination": "/private-transcription/prototype", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/private-transcription/prototype", "destination": "/index.html" },
+    { "source": "/private-transcription/prototype/:path*", "destination": "/:path*" }
+  ]
 }
