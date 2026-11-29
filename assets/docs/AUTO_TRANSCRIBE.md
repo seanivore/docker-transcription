@@ -2,7 +2,7 @@
 
 `docker-transcriptions` · a self-hosted, drop-a-file speech-to-text service.
 
-**Last Updated**: 2026-07-09 · **Version**: v1.1.0 · **Status**: shipped (local Docker); v2.0 public web tool is [spec-only].
+**Last Updated**: 2026-11-25 · **Version**: v1.1.0 (Docker), v0.1.0 (browser, `ui/`) · **Status**: both shipped.
 
 This is the living architecture / state / pitfalls doc — a future instance's project primer. When it disagrees with a *current* IMPLEMENT, the IMPLEMENT wins (and this doc was neglected — update it). When it disagrees with a *past* IMPLEMENT, this doc wins.
 
@@ -18,7 +18,7 @@ This is the living architecture / state / pitfalls doc — a future instance's p
 
 ## How this doc relates to IMPLEMENT.md
 
-- This doc = current *state* (what is true now). `assets/docs/archive/v2_0/v2_0_0_IMPLEMENT.md` = the *plan* for the public web version (a draft, gap-reviewed toward exclusively-executable over future sessions).
+- This doc = current *state*. `assets/docs/archive/v2_0/v2_0_0_IMPLEMENT.md` = the original plan for the public web version, which shipped as `ui/` (see `ui/README.md`).
 - `[spec-only]` marks anything planned but not shipped.
 
 ---
@@ -68,11 +68,18 @@ Private, self-hosted transcription for turning spoken thought into agent-ready c
 | ------- | ----- | ------- | ------ |
 | v1.0    | Base tool (openai-whisper, base model, txt+json) | local | shipped (original) |
 | v1.1    | faster-whisper, large-v3, `.md`+`.srt`, broad file types, prebuilt image, doc modernization | local | **shipped** |
-| v2.0    | Free public web tool (browser-WASM or serverless) | public | [spec-only] — see v2_0_0_IMPLEMENT.md |
+| v2.0    | Free public web tool (in-browser Whisper) | public | **shipped** as `ui/` (browser v0.1.0) |
 
 ---
 
 ## Recent Changes
+
+### 2026-11 — browser version
+- The Cube moved from `design-360` into `ui/`.
+- v3 UX pass: a file starts at once, a Settings block holds the dials, and `.txt` downloads by itself.
+- Real progress during inference, reported per 30-second window.
+- Language detection from the first 30 seconds under Auto-detect.
+- Deployed as the Vercel project `private-transcription`.
 
 ### 2026-07 — v1.1
 - Engine swapped openai-whisper → **faster-whisper** (CTranslate2; ~2–4× faster on CPU, no PyTorch, smaller image).
@@ -145,7 +152,7 @@ docker-transcriptions/
 │   ├── uploads/            #   drop files here  (processed/ = done sources)
 │   └── transcriptions/     #   outputs land here
 ├── assets/docs/            # this doc + archive/ (versioned STATE / IMPLEMENT)
-└── .agents/                # cross-project agent protocol (DEV_RULES etc.)
+└── ui/                     # the in-browser version (see ui/README.md)
 ```
 
 ---
@@ -153,7 +160,7 @@ docker-transcriptions/
 ## Common Pitfalls & Important Notes
 
 ### Things that look like bugs but aren't
-- **"Nothing transcribes; container is `Restarting`."** Historically this was **Docker Desktop VM clock drift** (the Mac slept, the VM clock fell hours behind). The *old* setup ran `apt-get update` on every start; a behind-clock made Debian's index look future-dated ("Release file is not valid yet"), apt errored, and the `&&` startup chain died before Whisper ran. **v1.1's prebuilt image removes apt from startup, so this can't recur.** If the *host* clock is ever wrong: on macOS toggle System Settings → Date & Time auto-set off/on, or restart Docker Desktop, or `docker run --rm --privileged alpine hwclock -s`. See `.agents/PROJECT_LESSONS.md`.
+- **"Nothing transcribes; container is `Restarting`."** Historically this was **Docker Desktop VM clock drift** (the Mac slept, the VM clock fell hours behind). The *old* setup ran `apt-get update` on every start; a behind-clock made Debian's index look future-dated ("Release file is not valid yet"), apt errored, and the `&&` startup chain died before Whisper ran. **v1.1's prebuilt image removes apt from startup, so this can't recur.** If the *host* clock is ever wrong: on macOS toggle System Settings → Date & Time auto-set off/on, or restart Docker Desktop, or `docker run --rm --privileged alpine hwclock -s`.
 - **First run is slow.** The model (~1–3 GB for large-v3) downloads once into `whisper-cache`; subsequent starts are instant.
 - **Long files take a while on CPU.** Turnaround scales with audio length × model size. Sean's files are short (voice notes, ≤~5 min), so large-v3 is comfortable; a 45-min file on large-v3 would take meaningfully longer — drop to `medium` if needed.
 
@@ -170,7 +177,7 @@ docker-transcriptions/
 
 - **v1.1**: local only, via Docker Compose. Data persists through bind mounts; the model persists in a named volume.
 - **Secondary (planned)**: publish the image to GHCR so others can `docker compose up` without building.
-- **v2.0 (planned)**: a free public web tool — see the IMPLEMENT draft. Primary direction: run Whisper **in the browser via WebAssembly** (no backend, free static hosting, private).
+- **Browser version**: `ui/` deploys to the Vercel project `private-transcription` and is served at `https://product.august.style/private-transcription/prototype`. Whisper runs in the visitor's browser; nothing is uploaded.
 
 ---
 
@@ -203,7 +210,6 @@ Any format ffmpeg decodes — mp3, wav, m4a, mp4, mov, mkv, webm, ogg, opus, fla
 - `README.md` — showcase/quick-start.
 - `assets/docs/archive/v1_1/v1_1_1_STATE.md` — v1.1 milestone snapshot.
 - `assets/docs/archive/v2_0/v2_0_0_IMPLEMENT.md` — public web tool plan (draft).
-- `.agents/DEV_RULES.md` — cross-project build method.
-- `.agents/PROJECT_LESSONS.md` — the clock-drift lesson + `&&`-chain fragility.
+- `ui/README.md` — the in-browser version.
 
 *Update this doc on every non-trivial change that ships.*
