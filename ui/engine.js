@@ -8,16 +8,15 @@
  * (worker.js -> transformers.js) and streams the result back through the
  * callbacks. Audio never leaves the browser.
  *
- * CODE-OWNED by Claude Code. Originally seeded by Claude Design as a simulated
- * stub; now the real engine. NOT part of the design export set — do not
- * overwrite on a repackage (see HANDOFF.md).
+ * Code-owned. Seeded by Claude Design as a stub; the repackage loop is retired (2026-11-25), so edit this file in place.
  *
  * CONTRACT (unchanged from the stub)
  * ----------------------------------
  * window.CubeEngine.demo : false  (the UI hides its "DEMO ENGINE" tag)
  * window.CubeEngine.transcribe(opts, callbacks) -> { promise, cancel() }
- *   opts      = { file, model, language, task, fileDuration, demoSeconds }
+ *   opts      = { file, model, language, task, fileDuration }
  *   callbacks = { onStatus(text), onLoadProgress(0..1), onSegment(seg), onProgress(0..1) }
+ *   onSegment(seg) = display lines { text } while inference runs
  *   promise resolves -> { text, language, duration, segments:[{id,seek,start,end,text}] }
  *   cancel() -> promise rejects with Error('cancelled')
  */
@@ -133,7 +132,7 @@
     var text = (raw.text != null ? raw.text : segments.map(function (s) { return s.text; }).join('')).trim();
     return {
       text: text,
-      language: (opts.language && opts.language !== 'auto') ? opts.language : 'auto',
+      language: raw.language || ((opts.language && opts.language !== 'auto') ? opts.language : 'auto'),
       duration: Math.round((duration || 0) * 1000) / 1000,
       segments: segments
     };
@@ -148,7 +147,6 @@
     var worker = new Worker('worker.js', { type: 'module' });
 
     var cancelled = false;
-    var emitTimer = null;
     var loadFiles = {};   // per-file download fractions, for a smooth ghost outline
     var pcm = null;
     var rejectFn = null;
@@ -157,7 +155,6 @@
     function loadProg(p) { if (!cancelled && cb.onLoadProgress) cb.onLoadProgress(Math.max(0, Math.min(1, p))); }
     function cleanup() {
       try { worker.terminate(); } catch (e) {}
-      if (emitTimer) { clearTimeout(emitTimer); emitTimer = null; }
     }
 
     var promise = new Promise(function (resolve, reject) {
@@ -175,7 +172,6 @@
         decodePromise.then(function (r) {
           if (cancelled) return;
           pcm = r;
-          say('listening');
           // Transfer the PCM buffer to the worker (zero-copy).
           worker.postMessage({
             type: 'run',
@@ -189,22 +185,11 @@
         });
       }
 
-      // On completion, emit segments one-by-one so the cube's blocks lock home
-      // and the transcript lines decode in the signature sequence.
       function done(raw) {
         var result = buildResult(raw, opts, pcm ? pcm.duration : opts.fileDuration);
-        var segs = result.segments;
-        if (!segs.length) { loadProg(1); cleanup(); resolve(result); return; }
-        var i = 0;
-        var gap = Math.max(60, Math.min(240, Math.round(1600 / segs.length)));
-        (function step() {
-          if (cancelled) return;
-          if (i >= segs.length) { if (cb.onProgress) cb.onProgress(1); cleanup(); resolve(result); return; }
-          if (cb.onSegment) cb.onSegment(segs[i]);
-          if (cb.onProgress) cb.onProgress((i + 1) / segs.length);
-          i++;
-          emitTimer = setTimeout(step, gap);
-        })();
+        if (cb.onProgress) cb.onProgress(1);
+        cleanup();
+        resolve(result);
       }
 
       worker.onmessage = function (e) {
@@ -219,12 +204,14 @@
               for (var j = 0; j < ks.length; j++) sum += loadFiles[ks[j]];
               loadProg(sum / ks.length);
             } else if (d.status === 'initiate') {
-              say('first run downloads the ' + modelKey + ' model (~' + model.mb + ' MB)');
+              say('loading model');
             }
             break;
           }
           case 'status': say(msg.data); break;
           case 'ready': afterReady(); break;
+          case 'chunk': if (cb.onProgress) cb.onProgress(msg.data); break;
+          case 'partial': if (cb.onSegment) cb.onSegment({ text: msg.data }); break;
           case 'complete': done(msg.data); break;
           case 'error': cleanup(); reject(new Error(msg.data || 'transcription failed')); break;
         }

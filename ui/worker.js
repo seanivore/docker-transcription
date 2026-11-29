@@ -4,14 +4,13 @@
 // thread (engine.js) decodes the audio to 16 kHz mono PCM and hands it here;
 // this worker loads the ONNX Whisper model and returns whisper-shaped output.
 //
-// CODE-OWNED by Claude Code. This file is NOT part of the Claude Design export
-// set — do not overwrite it on a design repackage (see HANDOFF.md).
+// Code-owned. The Claude Design repackage loop is retired (2026-11-25); edit this file in place.
 // ---------------------------------------------------------------------------
 // jsdelivr's /+esm endpoint flattens the dependency graph (resolves the bare
 // onnxruntime-common/onnxruntime-web specifiers) so this loads buildless — no
 // bundler required. The pre-bundled dist/*.web.js files do NOT (they externalize
 // ort for a bundler), so don't "simplify" this back to a dist path.
-import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1/+esm";
+import { pipeline, WhisperTextStreamer, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1/+esm";
 
 // Per-device quantization. Every model in engine.js's ladder has been verified
 // to ship these exact ONNX files (encoder_model_q4 + decoder_model_merged_q4,
@@ -61,12 +60,56 @@ async function load({ model_id }) {
   self.postMessage({ type: "ready", device });
 }
 
+const SR = 16000, WIN_S = 30, STRIDE_S = 5, JUMP_S = WIN_S - 2 * STRIDE_S;
+
+// Mirrors the window loop in transformers.js 3.7.1 _call_whisper.
+function windowCount(n) {
+  const win = SR * WIN_S, jump = SR * JUMP_S;
+  let count = 0, off = 0;
+  while (true) { count++; if (off + win >= n) break; off += jump; }
+  return count;
+}
+
+// One decoder step on the first 30 s: the most likely language token wins.
+async function detectLanguage(audio) {
+  const { input_features } = await pipe.processor(audio.subarray(0, SR * WIN_S));
+  const gc = pipe.model.generation_config;
+  const ids = new Tensor("int64", BigInt64Array.from([BigInt(gc.decoder_start_token_id)]), [1, 1]);
+  const out = await pipe.model({ input_features, decoder_input_ids: ids });
+  const logits = out.logits.data;
+  let best = "en", bestV = -Infinity;
+  for (const [tok, id] of Object.entries(gc.lang_to_id)) {
+    if (logits[id] > bestV) { bestV = logits[id]; best = tok.slice(2, -2); }
+  }
+  return best;
+}
+
 async function run({ audio, language, task }) {
   try {
-    // return_timestamps: true -> segment-level chunks [{ timestamp:[s,e], text }].
-    const opts = { return_timestamps: true, chunk_length_s: 30, task: task || "transcribe" };
-    if (language && language !== "auto") opts.language = language; // omit => Whisper auto-detects
+    let lang = (language && language !== "auto") ? language : null;
+    if (!lang) {
+      self.postMessage({ type: "status", data: "detecting language" });
+      try { lang = await detectLanguage(audio); }
+      catch (e) { lang = "en"; self.postMessage({ type: "status", data: "language detection failed, using English" }); }
+    }
+    self.postMessage({ type: "status", data: "listening" });
+    const total = windowCount(audio.length);
+    const seconds = Math.max(1, audio.length / SR);
+    let k = 0, buf = "", best = 0;
+    const report = (p) => { best = Math.max(best, Math.min(0.99, p)); self.postMessage({ type: "chunk", data: best }); };
+    const flush = () => { if (buf.trim()) self.postMessage({ type: "partial", data: buf.trim() }); buf = ""; };
+    const streamer = new WhisperTextStreamer(pipe.tokenizer, {
+      skip_prompt: true,
+      callback_function: (t) => { buf += t; },
+      on_chunk_end: (time) => { flush(); report((k * JUMP_S + time) / seconds); },
+      on_finalize: () => { flush(); k++; report(k / total); }
+    });
+    const opts = {
+      return_timestamps: true, chunk_length_s: WIN_S, stride_length_s: STRIDE_S,
+      task: task || "transcribe", language: lang, streamer
+    };
     const result = await pipe(audio, opts);
+    result.language = lang;
     self.postMessage({ type: "complete", data: result });
   } catch (err) {
     self.postMessage({ type: "error", data: String((err && err.message) || err) });
