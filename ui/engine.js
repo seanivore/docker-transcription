@@ -10,9 +10,9 @@
  *
  * Code-owned. Seeded by Claude Design as a stub; the repackage loop is retired (2026-11-25), so edit this file in place.
  *
- * CONTRACT (unchanged from the stub)
- * ----------------------------------
- * window.CubeEngine.demo : false  (the UI hides its "DEMO ENGINE" tag)
+ * CONTRACT
+ * --------
+ * window.CubeEngine.demo : false  (a leftover flag from the stub; the UI does not read it)
  * window.CubeEngine.transcribe(opts, callbacks) -> { promise, cancel() }
  *   opts      = { file, model, language, task, fileDuration }
  *   callbacks = { onStatus(text), onLoadProgress(0..1), onSegment(seg), onProgress(0..1) }
