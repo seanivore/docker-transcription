@@ -1,5 +1,5 @@
 /*
- * formats.js — JS port of backend-ref/formats.py
+ * formats.js — JS port of ../app/formats.py
  * Output parity contract: the .md / .srt / .txt / .json produced here must
  * match the Python tool byte-for-byte (timestamp formats, layouts, trailing
  * newlines). Any change here must be mirrored in app/formats.py and vice versa.
