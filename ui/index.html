@@ -33,6 +33,7 @@
     a:hover { color: #00BAAD; text-decoration: underline; }
     ::selection { background: rgba(42,123,155,0.4); }
     @keyframes cube-sway { 0% { transform: rotateX(-22deg) rotateY(-6deg); } 100% { transform: rotateX(-22deg) rotateY(5deg); } }
+    [data-out]:focus-visible { outline: none; border-color: #F6F6F6 !important; }
     @keyframes soft-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
   </style>
   <script src="formats.js"></script>
@@ -140,9 +141,28 @@
               </div>
             </div>
           </sc-for>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.22em;color:rgba(246,246,246,0.38);">KEEP</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <sc-for list="{{ outputs }}" as="o" hint-placeholder-count="4">
+                <button data-out="1" onClick="{{ o.toggle }}" aria-pressed="{{ o.pressed }}" style="{{ o.style }}">{{ o.label }}</button>
+              </sc-for>
+            </div>
+          </div>
         </div>
       </sc-if>
     </div>
+
+    <sc-if value="{{ keepBar }}" hint-placeholder-val="{{ false }}">
+      <div data-keep-open="1" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;max-width:860px;" data-screen-label="Settings formats">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.22em;color:rgba(246,246,246,0.38);">KEEP</div>
+          <sc-for list="{{ outputs }}" as="ob" hint-placeholder-count="4">
+            <button data-out="1" onClick="{{ ob.toggle }}" aria-pressed="{{ ob.pressed }}" style="{{ ob.style }}">{{ ob.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
 
     <sc-if value="{{ infoFormats }}" hint-placeholder-val="{{ false }}">
       <div data-keep-open="1" style="width:min(560px,92vw);border:1px solid rgba(173,212,93,0.4);border-radius:3px;background:rgba(0,0,0,0.18);padding:18px 22px;display:flex;flex-direction:column;gap:10px;" data-screen-label="Formats info">
@@ -257,6 +277,7 @@ class Component extends DCLogic {
       { id: 'zh', name: '\u4e2d\u6587', sub: 'force chinese decoding' }
     ];
     this.DL = ['txt', 'md', 'srt', 'json'];
+    this.OUT_LABELS = { txt: '.txt plain', md: '.md transcript', srt: '.srt subtitles', json: '.json raw' };
     this.EXTS = ['mp3','wav','m4a','m4b','mp4','m4v','mov','mkv','avi','wmv','mpeg','mpga','mp2','webm','ogg','oga','opus','spx','flac','aac','caf','aiff','aif','amr','wma','3gp','ts','flv'];
     this.GLYPHS = '\u25c7\u25c6\u25b3\u25bd\u25c1\u25b7\u25cb\u25d0\u25d1\u2299\u2298\u2295\u2234\u2235\u2261\u2260\u2207\u22c8\u2316\u2317';
     this.LAYER_HUES = { '-1': '#00BAAD', '0': '#FFC300', '1': '#56C785' };
@@ -281,7 +302,7 @@ class Component extends DCLogic {
       progress: 0, locked: 0, scatter: null, flashIds: [], shuffle: null,
       lines: [], live: null, reveal: 0,
       status: '', loadP: 0,
-      result: null, copied: false,
+      result: null, copied: false, outs: ['txt'],
       vw: 1280, reduced: false
     };
   }
@@ -394,6 +415,10 @@ class Component extends DCLogic {
     });
   }
 
+  toggleOut(k) {
+    this.setState(s => ({ outs: s.outs.indexOf(k) >= 0 ? s.outs.filter(x => x !== k) : s.outs.concat([k]) }));
+  }
+
   _take(f) {
     if (!f || this.state.phase === 'processing') return;
     const ext = (f.name.split('.').pop() || '').toLowerCase();
@@ -441,6 +466,7 @@ class Component extends DCLogic {
     clearInterval(this._shimmer);
     if (!this.state.reduced) this._shimmer = setInterval(() => this._shimmerTick(), 650);
     const s0 = this.state;
+    const keep = this.DL.filter(k => s0.outs.indexOf(k) >= 0);
     this._job = window.CubeEngine.transcribe({
       file: this._rawFile,   // POST-COPY PATCH: real File (was null in the stub) — see HANDOFF.md
       model: this.MODELS[s0.mi].id,
@@ -458,7 +484,7 @@ class Component extends DCLogic {
       this.setState({ progress: 1, locked: 27, status: 'sealed' });
       this._doneT = setTimeout(() => {
         this.setState(s => ({ phase: 'done', baseY: s.baseY - 90, result }));
-        this._dl('txt', result);
+        keep.forEach(k => this._dl(k, result));
       }, 1250);
     }).catch(e => {
       clearInterval(this._shimmer);
@@ -687,6 +713,21 @@ class Component extends DCLogic {
       prev: () => this.cycle(d.w, -1), next: () => this.cycle(d.w, 1)
     }));
 
+    const outputs = this.DL.map(k => {
+      const on = S.outs.indexOf(k) >= 0;
+      return {
+        key: k, label: this.OUT_LABELS[k], pressed: on ? 'true' : 'false', toggle: () => this.toggleOut(k),
+        style: {
+          minHeight: '44px', padding: '0 16px', fontFamily: "'IBM Plex Mono', monospace",
+          fontSize: '12px', borderRadius: '2px', cursor: 'pointer',
+          background: on ? hexA(BLUE, 0.12) : 'transparent',
+          border: '1px solid ' + (on ? BLUE : 'rgba(246,246,246,0.16)'),
+          color: on ? '#7FC4DC' : 'rgba(246,246,246,0.5)',
+          transition: S.reduced ? 'none' : 'all 0.25s ease'
+        }
+      };
+    });
+
     const chipBase = {
       minHeight: '44px', padding: '0 18px', fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '12px', borderRadius: '2px', cursor: 'pointer', transition: 'all 0.25s ease'
@@ -748,6 +789,7 @@ class Component extends DCLogic {
       mainStyle,
       isIdlePlain: idlePlain,
       optionsPanel: settingsView && S.vw < 880,
+      keepBar: wideOptions,
       optLeadersStyle,
       isProcessing: processing,
       isDone: done,
@@ -760,7 +802,7 @@ class Component extends DCLogic {
       idleHeadline: S.dragging ? 'Release.' : 'Drop audio or video files.',
       idleSubShow: S.vw < 800,
       stageBoxStyle, tiltStyle, cubeStyle, ghostLine, layers, leadersStyle,
-      dials,
+      dials, outputs,
       statusTop: (S.status || '').toUpperCase(),
       statusSub: (S.progress > 0 ? Math.round(S.progress * 100) + '% · ' : '') + this.MODELS[S.mi].name.toLowerCase() + ' model',
       recentLines: S.lines.slice(-2).map((t, i) => ({ key: 'ln' + i, text: t })),
