@@ -200,7 +200,7 @@
           <div style="width:1px;height:10px;background:#2A7B9B;opacity:0.7;"></div>
         </div>
         <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}">
-          <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#C70039;">{{ err }}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.5;color:#C70039;max-width:min(34rem, calc(100vw - 40px));white-space:normal;text-align:center;margin-inline:auto;">{{ err }}</div>
         </sc-if>
       </div>
     </sc-if>
@@ -423,6 +423,15 @@ class Component extends DCLogic {
     const ext = (f.name.split('.').pop() || '').toLowerCase();
     if (this.EXTS.indexOf(ext) < 0) {
       this.setState({ err: '.' + ext + " isn't something the model can hear — try audio or video" });
+      if (this.state.view) this._home();
+      return;
+    }
+    // A phone's browser tab gets far less memory than a computer's, so an outsized video there is turned away with
+    // a word, before iOS reloads the page with none.
+    const handheld = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
+    const isVideo = /^video\//.test(f.type) || ['mov', 'mp4', 'm4v', 'webm', 'mkv', 'avi', '3gp'].indexOf(ext) >= 0;
+    if (handheld && isVideo && f.size > 150 * 1048576) {
+      this.setState({ err: 'That video is too big for a phone’s browser. Try a shorter clip or its audio, like a voice memo.' });
       if (this.state.view) this._home();
       return;
     }
