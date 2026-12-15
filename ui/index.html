@@ -50,7 +50,7 @@
       <div style="width:7px;height:7px;background:#2A7B9B;transform:rotate(45deg) translateY(-1px);flex:none;"></div>
       <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.3em;color:rgba(246,246,246,0.88);">TRANSCRIPTION CUBE</div>
     </div>
-    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;color:rgba(246,246,246,0.3);">v0.1.0</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;color:rgba(246,246,246,0.3);">v0.2.0</div>
   </div>
 
   <div style="{{ mainStyle }}">
@@ -112,8 +112,8 @@
             <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">tap &#183; or drop a file</div>
           </div>
           <div style="position:absolute;left:530px;top:212px;width:170px;text-align:left;">
-            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FFC300;white-space:nowrap;"><span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;background:#FFC300;-webkit-mask:url('gear.svg') center / contain no-repeat;mask:url('gear.svg') center / contain no-repeat;"></span> &#183; SETTINGS</div>
-            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">model &#183; task &#183; language</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FFC300;white-space:nowrap;">&#8599; &#183; GITHUB</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">the docker build it began as</div>
           </div>
           <div style="position:absolute;left:-124px;top:74px;width:150px;text-align:left;">
             <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FF5733;white-space:nowrap;">i &#183; ABOUT</div>
@@ -283,7 +283,7 @@ class Component extends DCLogic {
     this.INFO = {
       2: { kind: 'about', glyph: 'i', color: '#FF5733', aria: 'About this tool' },
       6: { kind: 'upload', glyph: '\u2191', color: '#2A7B9B', aria: 'Upload an audio or video file' },
-      15: { kind: 'settings', glyph: '', color: '#FFC300', aria: 'Settings' },
+      15: { kind: 'repo', glyph: '\u2197', color: '#FFC300', aria: 'The Docker build on GitHub (opens a new tab)' },
       20: { kind: 'formats', glyph: '?', color: '#ADD45D', aria: 'Accepted file types' }
     };
     this.IDLE_Y = -34;
@@ -301,7 +301,7 @@ class Component extends DCLogic {
       progress: 0, locked: 0, scatter: null, flashIds: [], shuffle: null,
       lines: [], live: null, reveal: 0,
       status: '', loadP: 0,
-      result: null, copied: false, outs: ['txt'],
+      result: null, copied: false, outs: [],
       vw: 1280, reduced: false
     };
   }
@@ -344,9 +344,18 @@ class Component extends DCLogic {
     if (S.phase === 'done') { this._press(p.id); this.reset(); return; }
     if (S.view === 'settings') { this._press(p.id); this._home(); return; }
     const info = this.INFO[p.id];
-    if (!info) { if (S.view) { this._press(p.id); this._home(); } return; }
+    // A plain block: with a card open it closes the card; otherwise it opens the file picker too, since the
+    // settings are fixed and uploading is the one thing left to do.
+    if (!info) {
+      this._press(p.id);
+      if (S.view) this._home();
+      else if (this._fileRef.current) this._fileRef.current.click();
+      return;
+    }
     this._press(p.id);
     if (info.kind === 'upload') { if (this._fileRef.current) this._fileRef.current.click(); return; }
+    // The amber block: where this began, the Docker build, in a new tab.
+    if (info.kind === 'repo') { window.open('https://github.com/seanivore/docker-transcription', '_blank', 'noopener'); return; }
     if (S.view === info.kind) this._home();
     else if (S.view) this._switchView(info.kind);
     else this._openView(info.kind);
@@ -648,7 +657,7 @@ class Component extends DCLogic {
             hasGlyph: tappable && !!info.glyph,
             hasGear: tappable && info.kind === 'settings',
             glyph: info ? info.glyph : '', glyphColor: info ? hexA(info.color, 0.95) : '',
-            glyphTransform: (info && (info.kind === 'upload' || info.kind === 'settings')) ? 'rotateY(90deg) translateZ(58px)' : 'translateZ(58px)',
+            glyphTransform: (info && (info.kind === 'upload' || info.kind === 'settings' || info.kind === 'repo')) ? 'rotateY(90deg) translateZ(58px)' : 'translateZ(58px)',
             click: () => this._cubeletClick(p),
             enter: () => this._hover(p.id, true),
             leave: () => this._hover(p.id, false),
