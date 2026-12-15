@@ -550,11 +550,25 @@ class Component extends DCLogic {
 
   copy() {
     const r = this.state.result;
-    if (!r || !navigator.clipboard) return;
-    navigator.clipboard.writeText(r.text).then(() => {
+    if (!r) return;
+    const done = () => {
       this.setState({ copied: true });
       setTimeout(() => this.setState({ copied: false }), 1600);
-    }).catch(() => {});
+    };
+    // iOS refuses navigator.clipboard whenever it decides the tap didn't directly ask for it, and says nothing. A
+    // selected textarea and execCommand('copy'), run inside the tap, is what it reliably allows; the modern call is
+    // the fallback. 16 px keeps iOS from zooming to the hidden field.
+    const t = document.createElement('textarea');
+    t.value = r.text;
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+    document.body.appendChild(t);
+    t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    t.remove();
+    if (ok) { done(); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(r.text).then(done).catch(() => {});
   }
 
   _dl(k, res) {
