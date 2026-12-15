@@ -12,14 +12,14 @@ Private transcription in the browser: drop an audio or video file, get a transcr
 
 The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blocks are not.
 
-  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker, and so does any plain block; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. The Docker build (amber, ◇) opens a card on where this began, with its GitHub link. It runs the Base model, transcribing, with the language detected; on a phone or tablet the model runs on the CPU, and a video over 600 MB is turned away with a word.
-  - **Processing**: a file starts at once: the Base model, transcribing, the language detected. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
+  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker, and so does any plain block; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. The Docker build (amber, ◇) opens a card on where this began, with its GitHub link. It runs the Base model on a computer and Tiny on a phone or tablet, transcribing, with the language detected; on a phone or tablet the model runs on the CPU, and a video over 600 MB is turned away with a word.
+  - **Processing**: a file starts at once: Base (Tiny on a phone), transcribing, the language detected. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
   - **Result**: the timestamped transcript, Copy, and download buttons for `.txt`, `.md`, `.srt`, and `.json`. Nothing downloads by itself.
 
 ## Under the Hood
 
   - transformers.js 3.7.1 in a Web Worker, WebGPU with a WASM fallback (`worker.js`).
-  - Models: it runs Base (~80 MB). `engine.js` `MODELS` also knows Tiny (~40 MB), Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB), with nothing on the page to pick them since v0.2. On a phone or tablet the model runs on the CPU; elsewhere on WebGPU when the browser has it. A repetition penalty and a no-repeat rule keep it from looping on long clips (`worker.js`).
+  - Models: a computer runs Base (~80 MB), a phone or tablet Tiny (~40 MB): Base on a phone's CPU, beside a long video, was more than iOS gives a tab. `engine.js` `MODELS` also knows Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB), with nothing on the page to pick them since v0.2. On a phone or tablet the model runs on the CPU; elsewhere on WebGPU when the browser has it. A repetition penalty and a no-repeat rule keep it from looping on long clips (`worker.js`).
   - Audio is decoded on-device with Web Audio, with an ffmpeg.wasm fallback for formats the browser can't decode (`engine.js`).
   - Auto-detect reads the first 30 seconds and picks the most likely language (`worker.js`).
   - Outputs are built by `formats.js`, a port of `../app/formats.py`. The `.md`, `.srt`, and `.txt` match the Docker tool; the `.json` omits three per-segment stats (`engine.js` `buildResult` comment).
