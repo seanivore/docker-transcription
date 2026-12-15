@@ -56,7 +56,7 @@ The timestamped Markdown looks like this:
 ## Models
 
   - The Docker tool defaults to `large-v3` (`docker-compose.yml`). Turnaround scales with audio length and model size.
-  - The browser version runs Base (`ui/index.html`); since v0.2 it has no Settings block, so the model, task, and language are fixed.
+  - The browser version runs Base, transcribing, with the language detected (`ui/index.html`); since v0.2 it has no Settings block. On a phone it runs on the CPU, and turns away a video over 600 MB with a word.
 
 ## Usage Notes
 
