@@ -13,13 +13,13 @@ Private transcription in the browser: drop an audio or video file, get a transcr
 The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blocks are not.
 
   - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker, and so does any plain block; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. The Docker build (amber, ◇) opens a card on where this began, with its GitHub link. It runs the Base model, transcribing, with the language detected; on a phone or tablet the model runs on the CPU, and a video over 600 MB is turned away with a word.
-  - **Processing**: a file starts at once with the current settings. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
+  - **Processing**: a file starts at once: the Base model, transcribing, the language detected. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
   - **Result**: the timestamped transcript, Copy, and download buttons for `.txt`, `.md`, `.srt`, and `.json`. Nothing downloads by itself.
 
 ## Under the Hood
 
   - transformers.js 3.7.1 in a Web Worker, WebGPU with a WASM fallback (`worker.js`).
-  - Models: Tiny (~40 MB), Base (default, ~80 MB), Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB) (`engine.js` `MODELS`).
+  - Models: it runs Base (~80 MB). `engine.js` `MODELS` also knows Tiny (~40 MB), Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB), with nothing on the page to pick them since v0.2. On a phone or tablet the model runs on the CPU; elsewhere on WebGPU when the browser has it. A repetition penalty and a no-repeat rule keep it from looping on long clips (`worker.js`).
   - Audio is decoded on-device with Web Audio, with an ffmpeg.wasm fallback for formats the browser can't decode (`engine.js`).
   - Auto-detect reads the first 30 seconds and picks the most likely language (`worker.js`).
   - Outputs are built by `formats.js`, a port of `../app/formats.py`. The `.md`, `.srt`, and `.txt` match the Docker tool; the `.json` omits three per-segment stats (`engine.js` `buildResult` comment).
@@ -43,8 +43,8 @@ The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blo
 
   - Ground `#29292C`, ink `#F6F6F6`, hairlines `rgba(246,246,246,.13)`.
   - Blue `#2A7B9B` marks structure: the ghost outline, the dimension line, timestamps. Red `#C70039` is the one moving mark, the processing status ticks.
-  - Block colors: upload blue (edges `#0F4A6B`), about vermilion `#FF5733`, settings amber `#FFC300`, formats chartreuse `#ADD45D`.
-  - Dial hues: accuracy teal `#00BAAD`, task amber `#FFC300`, language green `#56C785`.
+  - Block colors: upload blue (edges `#0F4A6B`), about vermilion `#FF5733`, the Docker build amber `#FFC300`, formats chartreuse `#ADD45D`.
+  - Dial hues (the v0.1 Settings screen, which no block opens now): accuracy teal `#00BAAD`, task amber `#FFC300`, language green `#56C785`.
   - Type: the system font for prose, IBM Plex Mono for annotations, self-hosted in `fonts/`.
   - `prefers-reduced-motion` turns off the scatter, sway, shuffles, hover nudge, and shimmer.
 
