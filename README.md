@@ -56,7 +56,7 @@ The timestamped Markdown looks like this:
 ## Models
 
   - The Docker tool defaults to `large-v3` (`docker-compose.yml`). Turnaround scales with audio length and model size.
-  - The browser version runs Base on a computer and Tiny on a phone, transcribing, with the language detected (`ui/index.html`); since v0.2 it has no Settings block. On a phone it runs on the CPU, and turns away a video over 600 MB with a word. A 3-minute, 376 MB phone video transcribed on an iPhone (2026-12-15).
+  - The browser version runs Base on a computer and Tiny on a phone, transcribing, with the language detected (`ui/index.html`); since v0.2 it has no Settings block. On a phone it runs on the CPU, and turns away a video over 300 MB with a word: a 3-minute, 376 MB phone video finished in one iOS browser and ran out of memory halfway in Safari (2026-12-15).
 
 ## Usage Notes
 
