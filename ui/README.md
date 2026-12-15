@@ -12,9 +12,9 @@ Private transcription in the browser: drop an audio or video file, get a transcr
 
 The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blocks are not.
 
-  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. Settings (amber, gear) opens the accuracy, task, and language dials, and the KEEP toggles for which formats save when a run finishes.
+  - **Idle**: four colored blocks. Upload (blue, top-right) opens the file picker, and so does any plain block; a file can also be dropped anywhere on the page. About (vermilion) and Formats (chartreuse) open info cards. GitHub (amber, ↗) opens the Docker build this began as, in a new tab. It runs the Base model, transcribing, with the language detected; on a phone or tablet the model runs on the CPU, and a video over 600 MB is turned away with a word.
   - **Processing**: a file starts at once with the current settings. The blocks scatter and lock home as real progress comes in, and the transcript decodes from glyphs into words as Whisper works.
-  - **Result**: the timestamped transcript, Copy, and download buttons for `.txt`, `.md`, `.srt`, and `.json`. The formats switched on under KEEP save by themselves when the run finishes; only `.txt` is on by default.
+  - **Result**: the timestamped transcript, Copy, and download buttons for `.txt`, `.md`, `.srt`, and `.json`. Nothing downloads by itself.
 
 ## Under the Hood
 
@@ -35,7 +35,7 @@ The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blo
   - `formats.js`: the `.md`, `.srt`, `.txt`, and `.json` builders.
   - `vendor/ffmpeg/`: the small same-origin ffmpeg glue. The ~30 MB core loads from the CDN.
   - `fonts/`: self-hosted IBM Plex Mono, weights 400 and 500.
-  - `gear.svg`: the Settings icon, used as a CSS mask.
+  - `gear.svg`: the former Settings icon (v0.1), kept for the dials' code, which no block opens now.
   - `favicon.svg` and `og.png`: the tab icon and the social preview.
   - `vercel.json`: serves the page at `/private-transcription/prototype`.
 
