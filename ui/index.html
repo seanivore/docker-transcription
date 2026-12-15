@@ -448,8 +448,8 @@ class Component extends DCLogic {
     // a word, before iOS reloads the page with none.
     const handheld = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
     const isVideo = /^video\//.test(f.type) || ['mov', 'mp4', 'm4v', 'webm', 'mkv', 'avi', '3gp'].indexOf(ext) >= 0;
-    if (handheld && isVideo && f.size > 600 * 1048576) {
-      this.setState({ err: 'That video is too big for a phone’s browser. Try a shorter clip or its audio, like a voice memo.' });
+    if (handheld && isVideo && f.size > 300 * 1048576) {
+      this.setState({ err: 'That video is too long for a phone’s browser. Try a clip under about two minutes, or its audio, like a voice memo.' });
       if (this.state.view) this._home();
       return;
     }
@@ -464,6 +464,8 @@ class Component extends DCLogic {
     v.src = url;
     v.onloadedmetadata = () => {
       const d = v.duration;
+      // Only the length was wanted: the probe lets go of the file, so a phone doesn't hold a long video twice.
+      v.removeAttribute('src'); v.load();
       this.setState(s => (s.file && s.file.url === url) ? { file: Object.assign({}, s.file, { duration: d }) } : null);
     };
   }
