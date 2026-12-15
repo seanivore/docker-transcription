@@ -307,7 +307,8 @@ class Component extends DCLogic {
       phase: 'idle', view: null, dragging: false, err: '', pressedId: null,
       hoverId: null, focusId: null, fading: false, snap: false,
       file: null, baseY: this.IDLE_Y,
-      mi: 1, ti: 0, li: 0, angles: [0, 0, 0],
+      // A phone or tablet runs Tiny: Base on a phone's CPU, with a long video beside it, was more than iOS gives a tab.
+      mi: (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0) ? 0 : 1, ti: 0, li: 0, angles: [0, 0, 0],
       progress: 0, locked: 0, scatter: null, flashIds: [], shuffle: null,
       lines: [], live: null, reveal: 0,
       status: '', loadP: 0,
