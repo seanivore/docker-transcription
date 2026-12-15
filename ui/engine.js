@@ -224,7 +224,7 @@
 
       say('waking the ' + modelKey + ' model');
       // On a phone or tablet the model runs on the CPU: WebGPU there is new, and its memory on top of a recording's was
-      // enough for iOS to reload the page. On his iPhone it was faster too (12-15).
+      // enough for iOS to reload the page. On an iPhone it was faster too (tested 2026-12-15).
       var handheld = window.matchMedia && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
       worker.postMessage({ type: 'load', model_id: model.repo, cpu: !!handheld });
     });
