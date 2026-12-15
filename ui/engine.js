@@ -95,8 +95,9 @@
   function decodeToPCM(file, onStatus) {
     return file.arrayBuffer().then(function (buf) {
       var ctx = makeCtx();
-      // slice(0) — decodeAudioData detaches the buffer; keep our copy intact.
-      return ctx.decodeAudioData(buf.slice(0)).then(
+      // No copy: decodeAudioData takes (and detaches) the only one, and the ffmpeg fallback reads the File again.
+      // A phone tab has little memory, and a second copy of a long video was enough for iOS to reload the page.
+      return ctx.decodeAudioData(buf).then(
         function (ab) { try { ctx.close(); } catch (e) {} return ab; },
         function () {
           try { ctx.close(); } catch (e) {}
@@ -222,7 +223,10 @@
       };
 
       say('waking the ' + modelKey + ' model');
-      worker.postMessage({ type: 'load', model_id: model.repo });
+      // On a phone or tablet the model runs on the CPU: WebGPU there is new, and its memory on top of a recording's was
+      // enough for iOS to reload the page. Slower, but it finishes.
+      var handheld = window.matchMedia && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
+      worker.postMessage({ type: 'load', model_id: model.repo, cpu: !!handheld });
     });
 
     return {
