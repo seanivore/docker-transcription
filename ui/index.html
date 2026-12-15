@@ -112,8 +112,8 @@
             <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">tap &#183; or drop a file</div>
           </div>
           <div style="position:absolute;left:530px;top:212px;width:170px;text-align:left;">
-            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FFC300;white-space:nowrap;">&#8599; &#183; GITHUB</div>
-            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">the docker build it began as</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FFC300;white-space:nowrap;">&#9671; &#183; THE DOCKER BUILD</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:0.1em;color:rgba(246,246,246,0.38);margin-top:3px;white-space:nowrap;">where it began</div>
           </div>
           <div style="position:absolute;left:-124px;top:74px;width:150px;text-align:left;">
             <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.2em;color:#FF5733;white-space:nowrap;">i &#183; ABOUT</div>
@@ -183,6 +183,16 @@
         </div>
         <div style="font-size:14px;line-height:1.55;color:rgba(246,246,246,0.72);text-wrap:pretty;">Whisper &#8212; the speech model &#8212; runs inside this page, on your device. Your file is never uploaded; there is nothing to upload it to. No accounts, no logs, no queue.</div>
         <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:rgba(246,246,246,0.35);">free &#183; private &#183; local &#8212; an <a href="https://august.style" target="_blank" rel="noopener">august.style</a> object</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ infoRepo }}" hint-placeholder-val="{{ false }}">
+      <div data-keep-open="1" style="width:min(560px,92vw);border:1px solid rgba(255,195,0,0.4);border-radius:3px;background:rgba(0,0,0,0.18);padding:18px 22px;display:flex;flex-direction:column;gap:10px;" data-screen-label="Repo info">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <div style="flex:1;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.22em;color:#FFC300;">&#9671; &#183; THE DOCKER BUILD</div>
+          <button onClick="{{ closeInfo }}" style="width:32px;height:32px;flex:none;background:transparent;border:1px solid rgba(246,246,246,0.14);border-radius:2px;color:rgba(246,246,246,0.5);font-size:14px;line-height:1;cursor:pointer;font-family:inherit;">&#215;</button>
+        </div>
+        <div style="font-size:14px;line-height:1.55;color:rgba(246,246,246,0.72);text-wrap:pretty;">It began in March 2025 as a Docker tool that runs Whisper on your own computer. This page is the same idea, in the browser tab.</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:rgba(246,246,246,0.35);"><a href="https://github.com/seanivore/docker-transcription" target="_blank" rel="noopener">seanivore/docker-transcription &#8599;</a></div>
       </div>
     </sc-if>
 
@@ -283,7 +293,7 @@ class Component extends DCLogic {
     this.INFO = {
       2: { kind: 'about', glyph: 'i', color: '#FF5733', aria: 'About this tool' },
       6: { kind: 'upload', glyph: '\u2191', color: '#2A7B9B', aria: 'Upload an audio or video file' },
-      15: { kind: 'repo', glyph: '\u2197', color: '#FFC300', aria: 'The Docker build on GitHub (opens a new tab)' },
+      15: { kind: 'repo', glyph: '\u25c7', color: '#FFC300', aria: 'Where it began: the Docker build' },
       20: { kind: 'formats', glyph: '?', color: '#ADD45D', aria: 'Accepted file types' }
     };
     this.IDLE_Y = -34;
@@ -354,8 +364,6 @@ class Component extends DCLogic {
     }
     this._press(p.id);
     if (info.kind === 'upload') { if (this._fileRef.current) this._fileRef.current.click(); return; }
-    // The amber block: where this began, the Docker build, in a new tab.
-    if (info.kind === 'repo') { window.open('https://github.com/seanivore/docker-transcription', '_blank', 'noopener'); return; }
     if (S.view === info.kind) this._home();
     else if (S.view) this._switchView(info.kind);
     else this._openView(info.kind);
@@ -812,6 +820,7 @@ class Component extends DCLogic {
       isDone: done,
       infoFormats: view === 'formats',
       infoAbout: view === 'about',
+      infoRepo: view === 'repo',
       closeInfo: () => this._home(),
       extList: this.EXTS.join(' \u00b7 '),
       hasErr: !!S.err,
