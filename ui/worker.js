@@ -29,10 +29,10 @@ async function build(model_id, device) {
   });
 }
 
-async function load({ model_id }) {
+async function load({ model_id, cpu }) {
   // WebGPU when the browser has it (fast, needs no COOP/COEP headers), else
   // CPU/WASM single-threaded. If WebGPU init throws, fall back to WASM.
-  let device = (typeof navigator !== "undefined" && navigator.gpu) ? "webgpu" : "wasm";
+  let device = (!cpu && typeof navigator !== "undefined" && navigator.gpu) ? "webgpu" : "wasm";
   try {
     await build(model_id, device);
   } catch (err) {
