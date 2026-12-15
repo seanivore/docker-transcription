@@ -106,7 +106,10 @@ async function run({ audio, language, task }) {
     });
     const opts = {
       return_timestamps: true, chunk_length_s: WIN_S, stride_length_s: STRIDE_S,
-      task: task || "transcribe", language: lang, streamer
+      task: task || "transcribe", language: lang, streamer,
+      // The small models can loop on a long clip, writing one phrase over and over ("I'm going to be like," for a
+      // whole window). A light repetition penalty and no repeated four-token run keep them moving.
+      repetition_penalty: 1.15, no_repeat_ngram_size: 4
     };
     const result = await pipe(audio, opts);
     result.language = lang;

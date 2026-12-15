@@ -143,8 +143,8 @@
 
   function transcribe(opts, cb) {
     opts = opts || {}; cb = cb || {};
-    var modelKey = opts.model || 'tiny';
-    var model = MODELS[modelKey] || MODELS['tiny'];
+    var modelKey = opts.model || 'base';
+    var model = MODELS[modelKey] || MODELS['base'];
     var worker = new Worker('worker.js', { type: 'module' });
 
     var cancelled = false;

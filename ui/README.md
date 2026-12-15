@@ -19,7 +19,7 @@ The interface is a 3×3×3 wireframe cube. Colored blocks are buttons; plain blo
 ## Under the Hood
 
   - transformers.js 3.7.1 in a Web Worker, WebGPU with a WASM fallback (`worker.js`).
-  - Models: Tiny (default, ~40 MB), Base (~80 MB), Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB) (`engine.js` `MODELS`).
+  - Models: Tiny (~40 MB), Base (default, ~80 MB), Small (~240 MB), Medium (~500 MB), and Large v3 (as large-v3-turbo, ~460 MB) (`engine.js` `MODELS`).
   - Audio is decoded on-device with Web Audio, with an ffmpeg.wasm fallback for formats the browser can't decode (`engine.js`).
   - Auto-detect reads the first 30 seconds and picks the most likely language (`worker.js`).
   - Outputs are built by `formats.js`, a port of `../app/formats.py`. The `.md`, `.srt`, and `.txt` match the Docker tool; the `.json` omits three per-segment stats (`engine.js` `buildResult` comment).
