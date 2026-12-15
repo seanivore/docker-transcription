@@ -430,7 +430,7 @@ class Component extends DCLogic {
     // a word, before iOS reloads the page with none.
     const handheld = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
     const isVideo = /^video\//.test(f.type) || ['mov', 'mp4', 'm4v', 'webm', 'mkv', 'avi', '3gp'].indexOf(ext) >= 0;
-    if (handheld && isVideo && f.size > 150 * 1048576) {
+    if (handheld && isVideo && f.size > 600 * 1048576) {
       this.setState({ err: 'That video is too big for a phone’s browser. Try a shorter clip or its audio, like a voice memo.' });
       if (this.state.view) this._home();
       return;
